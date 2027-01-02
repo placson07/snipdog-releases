@@ -164,7 +164,7 @@ namespace SnipDog
             _theme = ThemeManager.Resolve(_settings.Theme);
 
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "SnipDog";
+            Text = "SnipDog · Fast Capture & Annotate";
             Size = new Size(1180, 680);
             MinimumSize = new Size(760, 480);
             StartPosition = FormStartPosition.CenterScreen;
@@ -957,9 +957,22 @@ namespace SnipDog
             }
         }
 
+        private void UpdateWindowTitle(string fileName = null)
+        {
+            if (!Canvas.HasImage)
+            {
+                Text = "SnipDog · Fast Capture & Annotate";
+                return;
+            }
+            Text = string.IsNullOrWhiteSpace(fileName)
+                ? "SnipDog — Unsaved Snip"
+                : ("SnipDog — " + fileName.Trim());
+        }
+
         public void ShowImage(Bitmap bmp, bool takeOwnership = true, string afterSnipAction = "open")
         {
             Canvas.LoadImage(bmp, takeOwnership);
+            UpdateWindowTitle(null);
             if (Canvas.HasImage)
             {
                 ClipboardHelper.CopyImage(Canvas.BaseImage);
@@ -1600,7 +1613,9 @@ namespace SnipDog
                         {
                             Canvas.LoadImage(bmp, false);
                         }
-                        ShowToast("Opened " + Path.GetFileName(dlg.FileName));
+                        string openedName = Path.GetFileName(dlg.FileName);
+                        UpdateWindowTitle(openedName);
+                        ShowToast("Opened " + openedName);
                     }
                     catch (Exception ex)
                     {
@@ -1638,6 +1653,7 @@ namespace SnipDog
                     copyOk = ClipboardHelper.CopyImage(img);
                     img.Save(file, ImageFormat.Png);
                 }
+                UpdateWindowTitle(Path.GetFileName(file));
                 string msg;
                 if (usedFallback)
                     msg = copyOk ? warning : (warning + " (clipboard busy)");
@@ -1846,7 +1862,9 @@ namespace SnipDog
                 {
                     Canvas.LoadImage(bmp, false);
                 }
-                ShowToast("Opened " + Path.GetFileName(files[0]));
+                string droppedName = Path.GetFileName(files[0]);
+                UpdateWindowTitle(droppedName);
+                ShowToast("Opened " + droppedName);
             }
             catch (Exception ex)
             {
