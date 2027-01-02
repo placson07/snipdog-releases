@@ -737,7 +737,7 @@ namespace SnipDog
             }
             if (_welcomeFeatures != null)
             {
-                _welcomeFeatures.Text = "Region snip  ·  Scrolling capture  ·  Video clip  ·  Offline text copy  ·  Markup";
+                _welcomeFeatures.Text = "Region snip  ·  Scrolling capture  ·  Video clip  ·  Offline OCR  ·  Annotate";
             }
             if (_wKeySnip != null) _wKeySnip.Text = string.IsNullOrEmpty(cap) ? "New Snip" : cap;
             if (_wKeyScroll != null) _wKeyScroll.Text = string.IsNullOrEmpty(scr) ? "Scroll" : scr;
