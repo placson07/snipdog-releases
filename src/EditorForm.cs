@@ -557,8 +557,17 @@ namespace SnipDog
             };
             _toastTimer = new Timer { Interval = 2600 };
             _toastTimer.Tick += (s, e) => { _toastTimer.Stop(); _toastActionPath = null; _toastLabel.Cursor = Cursors.Default; _toastLabel.Visible = false; };
-            _toastLabel.Click += (s, e) =>
+            _toastLabel.MouseEnter += (s, e) =>
             {
+                if (!string.IsNullOrEmpty(_toastActionPath)) _toastTimer.Stop();
+            };
+            _toastLabel.MouseLeave += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_toastActionPath) && _toastLabel.Visible) _toastTimer.Start();
+            };
+            _toastLabel.MouseDown += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left) return;
                 string target = _toastActionPath;
                 if (string.IsNullOrEmpty(target)) return;
                 _toastTimer.Stop();
@@ -569,27 +578,21 @@ namespace SnipDog
                 {
                     if (File.Exists(target))
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = "explorer.exe",
-                            Arguments = "/select,\"" + target + "\"",
-                            UseShellExecute = true
-                        });
+                        System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + target + "\"");
                     }
                     else
                     {
                         string folder = Path.GetDirectoryName(target);
                         if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
                         {
-                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                            {
-                                FileName = folder,
-                                UseShellExecute = true
-                            });
+                            System.Diagnostics.Process.Start("explorer.exe", "\"" + folder + "\"");
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    ShowToast("Could not open folder: " + ex.Message, 3500);
+                }
             };
 
             Controls.Add(_toastLabel);
