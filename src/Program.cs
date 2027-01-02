@@ -285,22 +285,12 @@ namespace SnipDog
                 Visible = true
             };
             _trayClickTimer = new Timer { Interval = Math.Max(150, SystemInformation.DoubleClickTime) };
-            _trayClickTimer.Tick += (s, e) =>
-            {
-                _trayClickTimer.Stop();
-                BeginRegionCapture(false);
-            };
-            _tray.DoubleClick += (s, e) =>
-            {
-                _trayClickTimer.Stop();
-                ShowEditor();
-            };
+            _tray.DoubleClick += (s, e) => ShowEditor();
             _tray.MouseClick += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left)
                 {
-                    _trayClickTimer.Stop();
-                    _trayClickTimer.Start();
+                    ShowEditor();
                 }
             };
 
@@ -309,9 +299,9 @@ namespace SnipDog
             RegisterHotkeys(true);
             SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
 
+            ShowEditor();
             if (showUpdatedToast)
             {
-                ShowEditor();
                 _editor.ShowToast("Updated to SnipDog v" + AppConfig.Version, 4000);
             }
 
@@ -463,6 +453,8 @@ namespace SnipDog
         {
             if (!_editor.Visible) _editor.Show();
             if (_editor.WindowState == FormWindowState.Minimized) _editor.WindowState = FormWindowState.Normal;
+            _editor.TopMost = true;
+            _editor.TopMost = false;
             _editor.BringToFront();
             _editor.Activate();
         }
