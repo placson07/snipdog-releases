@@ -164,7 +164,7 @@ namespace SnipDog
             _theme = ThemeManager.Resolve(_settings.Theme);
 
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "SnipDog — Fast Capture & Annotate";
+            Text = "SnipDog";
             Size = new Size(1180, 680);
             MinimumSize = new Size(760, 480);
             StartPosition = FormStartPosition.CenterScreen;
@@ -180,7 +180,7 @@ namespace SnipDog
                 ShowAlways = true
             };
 
-            // Two-row structured toolbar (matches Astra 6.3 High audit: Row 1 Actions, Row 2 Tools + Style)
+            // Two-row structured toolbar (Row 1 Actions, Row 2 Tools + Style)
             _topBar = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -188,7 +188,7 @@ namespace SnipDog
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 ColumnCount = 1,
                 RowCount = 3,
-                Padding = new Padding(8, 6, 8, 6),
+                Padding = new Padding(12, 8, 12, 8),
                 Margin = new Padding(0)
             };
             _topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
@@ -238,7 +238,7 @@ namespace SnipDog
             var gApp = MakeGroupFlow();
             _settingsBtn = MakeBtn("Settings", false, (s, e) => OpenSettings());
             _standardBtns.Add(_settingsBtn);
-            _updateBtn = MakeBtn("Update!", true, (s, e) => OnUpdateButtonClick());
+            _updateBtn = MakeBtn("Update", true, (s, e) => OnUpdateButtonClick());
             _updateBtn.Visible = false;
             gApp.Controls.AddRange(new Control[] { _settingsBtn, _updateBtn });
 
@@ -324,7 +324,7 @@ namespace SnipDog
                 int pct;
                 if (int.TryParse(txt, out pct)) Canvas.SetHighlightOpacity(pct);
             };
-            BindHoverTip(_opacityCombo, "Opacity (%): 20–60% for highlighting text, 100% + dark color for solid redaction.");
+            BindHoverTip(_opacityCombo, "Opacity (%): 20–60% for highlighting, 100% + dark color for solid redaction");
             _opacityGroup.Controls.Add(_opacityCombo);
             _opacityGroup.Visible = false;
             _styleSlot.Controls.Add(_opacityGroup);
@@ -362,7 +362,7 @@ namespace SnipDog
                 sw.Paint += OnSwatchPaint;
                 sw.Click += (s, e) => SelectColor(pe.Hex);
                 _colorButtons[pe.Hex] = sw;
-                BindHoverTip(sw, "Color: " + pe.Name + " (" + pe.Hex + ") — applies to new or selected items.");
+                BindHoverTip(sw, "Color: " + pe.Name + " (" + pe.Hex + ")");
                 gColor.Controls.Add(sw);
             }
 
@@ -421,7 +421,7 @@ namespace SnipDog
             _topBar.Controls.Add(_rowDivider, 0, 1);
             _topBar.Controls.Add(_row2, 0, 2);
 
-            // Prominent top update banner
+            // Top update banner
             _updateBanner = new Panel
             {
                 Dock = DockStyle.Top,
@@ -431,8 +431,8 @@ namespace SnipDog
             };
             _updateBannerLabel = new Label
             {
-                Text = "Update available!",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                Text = "Update available",
+                Font = new Font("Segoe UI Semibold", 9f),
                 AutoSize = true,
                 Dock = DockStyle.Left,
                 TextAlign = ContentAlignment.MiddleLeft
@@ -451,7 +451,7 @@ namespace SnipDog
                 Dock = DockStyle.Top,
                 Height = 44,
                 Visible = false,
-                Padding = new Padding(10, 5, 10, 5)
+                Padding = new Padding(12, 4, 12, 4)
             };
             var cropFlow = new FlowLayoutPanel
             {
@@ -462,16 +462,16 @@ namespace SnipDog
                 Padding = new Padding(0)
             };
             _cropApply = MakeBtn("Apply Crop (Enter)", true, (s, e) => ApplyCropWithFeedback());
-            _cropApply.Margin = new Padding(0, 0, 6, 0);
-            _cropCancel = MakeBtn("Cancel Crop (Esc)", false, (s, e) => { Canvas.ClearCropSelection(); ExitCropMode(); });
+            _cropApply.Margin = new Padding(0, 0, 8, 0);
+            _cropCancel = MakeBtn("Cancel (Esc)", false, (s, e) => { Canvas.ClearCropSelection(); ExitCropMode(); });
             _cropCancel.Margin = new Padding(0, 0, 12, 0);
             _standardBtns.Add(_cropCancel);
             _cropLbl = new Label
             {
-                Text = "Crop area selected:",
+                Text = "Crop area selected",
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                Margin = new Padding(0, 7, 0, 0)
+                Font = new Font("Segoe UI Semibold", 9f),
+                Margin = new Padding(0, 8, 0, 0)
             };
             cropFlow.Controls.Add(_cropApply);
             cropFlow.Controls.Add(_cropCancel);
@@ -523,7 +523,7 @@ namespace SnipDog
                 _cropBar.Visible = vis;
                 if (vis)
                 {
-                    _cropLbl.Text = string.Format("Crop area: {0} × {1} px — press Enter or click Apply Crop", Canvas.CropRect.Width, Canvas.CropRect.Height);
+                    _cropLbl.Text = string.Format("Crop area: {0} × {1} px — Enter to apply", Canvas.CropRect.Width, Canvas.CropRect.Height);
                 }
                 UpdateActionStates();
                 PerformLayout();
@@ -549,8 +549,8 @@ namespace SnipDog
             _toastLabel = new Label
             {
                 AutoSize = true,
-                Padding = new Padding(14, 8, 14, 8),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                Padding = new Padding(16, 8, 16, 8),
+                Font = new Font("Segoe UI Semibold", 9f),
                 BorderStyle = BorderStyle.FixedSingle,
                 Visible = false
             };
@@ -630,7 +630,7 @@ namespace SnipDog
                 int w = Canvas.ImageSize.Width;
                 int h = Canvas.ImageSize.Height;
                 ExitCropMode();
-                ShowToast(string.Format("Cropped to {0} × {1} px — copied to clipboard!", w, h), 3000);
+                ShowToast(string.Format("Cropped to {0} × {1} px and copied", w, h), 3000);
             }
         }
 
@@ -646,7 +646,7 @@ namespace SnipDog
             _toolBeforeCrop = Canvas.CurrentTool == SnipTool.Crop ? SnipTool.Arrow : Canvas.CurrentTool;
             _inCropMode = true;
             SelectTool(SnipTool.Crop);
-            ShowToast("Drag the area to keep — press Enter to apply or Esc to cancel.", 2800);
+            ShowToast("Drag the area to keep — Enter to apply or Esc to cancel", 2800);
         }
 
         private void ExitCropMode()
@@ -685,36 +685,36 @@ namespace SnipDog
             string save = ShortcutText("copy_save");
             string saveFolder = AppConfig.ResolveSaveDir(_settings.SaveFolder);
 
-            BindHoverTip(_newSnipBtn, TipWithKey("New Snip", cap, "Drag to capture any screen region, or Enter for full screen."));
-            BindHoverTip(_scrollBtn, TipWithKey("Scroll Capture", scr, "Drag a scrollable area, click Start, scroll manually, then click Stop (or Esc)."));
-            BindHoverTip(_recordBtn, TipWithKey("Record Video", rec, "Drag a region to record a video clip (no audio). Pause/Stop anytime; auto-copies file."));
-            BindHoverTip(_colorPickerBtn, TipWithKey("Pick Color", pick, "Sample any screen pixel — applies to annotations + copies HEX (Right-click/Shift: RGB)."));
-            BindHoverTip(_openBtn, TipWithKey("Open Image", open, "Load an existing PNG, JPG, BMP, or GIF file."));
-            BindHoverTip(_undoBtn, TipWithKey("Undo", undo, "Revert the last change."));
-            BindHoverTip(_redoBtn, TipWithKey("Redo", redo, "Re-apply an undone change."));
-            BindHoverTip(_grabTextBtn, TipWithKey("Grab Text", ocr, "Copy text from the image using offline Windows OCR."));
-            BindHoverTip(_copyBtn, TipWithKey("Copy", copy, "Copy the annotated image to your clipboard."));
-            BindHoverTip(_copySaveBtn, TipWithKey("Copy & Save", save, "Copy to clipboard and save PNG to " + saveFolder + "."));
-            BindHoverTip(_settingsBtn, "Settings: Theme, save folder, post-snip behavior, shortcuts, and updates.");
-            BindHoverTip(_updateBtn, "Update Available: Click to download, verify, swap, and restart.");
-            BindHoverTip(_bannerLater, "Hide this banner for now (the Update button stays in the toolbar).");
-            BindHoverTip(_bannerUpdateNow, "Download the latest release, replace in place, and restart.");
-            BindHoverTip(_cropBtn, TipWithKey("Crop", ShortcutText("tool_crop"), "Drag an area to trim the image. Restores previous tool when done."));
-            BindHoverTip(_cropCancel, "Cancel crop selection (Esc) and keep the full image.");
-            BindHoverTip(_cropApply, "Crop the screenshot (Enter) to the selected rectangle.");
+            BindHoverTip(_newSnipBtn, TipWithKey("New Snip", cap, "Drag to capture a region, or Enter for full screen"));
+            BindHoverTip(_scrollBtn, TipWithKey("Scroll Capture", scr, "Drag a scrollable area, click Start, scroll manually, then Stop or Esc"));
+            BindHoverTip(_recordBtn, TipWithKey("Record Video", rec, "Drag a region to record a silent MP4 clip"));
+            BindHoverTip(_colorPickerBtn, TipWithKey("Pick Color", pick, "Sample any screen pixel (Right-click or Shift for RGB)"));
+            BindHoverTip(_openBtn, TipWithKey("Open Image", open, "Open a PNG, JPG, BMP, or GIF file"));
+            BindHoverTip(_undoBtn, TipWithKey("Undo", undo, "Undo the last change"));
+            BindHoverTip(_redoBtn, TipWithKey("Redo", redo, "Redo the last change"));
+            BindHoverTip(_grabTextBtn, TipWithKey("Grab Text", ocr, "Copy text from the image using offline Windows OCR"));
+            BindHoverTip(_copyBtn, TipWithKey("Copy Image", copy, "Copy the annotated image to clipboard"));
+            BindHoverTip(_copySaveBtn, TipWithKey("Copy & Save", save, "Copy to clipboard and save PNG to " + saveFolder));
+            BindHoverTip(_settingsBtn, "Settings: Theme, save folder, post-snip behavior, shortcuts, and updates");
+            BindHoverTip(_updateBtn, "Update available — click to download and restart");
+            BindHoverTip(_bannerLater, "Hide this banner for now");
+            BindHoverTip(_bannerUpdateNow, "Download the latest release and restart");
+            BindHoverTip(_cropBtn, TipWithKey("Crop", ShortcutText("tool_crop"), "Drag an area to trim the image"));
+            BindHoverTip(_cropCancel, "Cancel crop selection (Esc)");
+            BindHoverTip(_cropApply, "Apply crop (Enter)");
 
-            SetToolTipForTool(SnipTool.Select, "Select", "tool_select", "Move, resize corners, rotate arrows, or press Delete.");
-            SetToolTipForTool(SnipTool.Arrow, "Arrow", "tool_arrow", "Draw an arrow. Hold Shift to snap to 45° angles.");
-            SetToolTipForTool(SnipTool.Box, "Box", "tool_box", "Draw a rectangle. Hold Shift for a square.");
-            SetToolTipForTool(SnipTool.Oval, "Oval", "tool_oval", "Draw an ellipse. Hold Shift for a circle.");
-            SetToolTipForTool(SnipTool.Step, "Step", "tool_step", "Stamp numbered steps (1, 2, 3...).");
-            SetToolTipForTool(SnipTool.Highlight, "Highlight", "tool_highlight", "Drag to highlight (40%) or redact solidly (100% + dark color). Set Opacity % in Row 2.");
-            SetToolTipForTool(SnipTool.Text, "Text", "tool_text", "Click inside the image to type a text label (Enter to save).");
+            SetToolTipForTool(SnipTool.Select, "Select", "tool_select", "Move, resize, rotate arrows, or press Delete");
+            SetToolTipForTool(SnipTool.Arrow, "Arrow", "tool_arrow", "Draw an arrow (Shift snaps to 45°)");
+            SetToolTipForTool(SnipTool.Box, "Box", "tool_box", "Draw a rectangle (Shift for a square)");
+            SetToolTipForTool(SnipTool.Oval, "Oval", "tool_oval", "Draw an ellipse (Shift for a circle)");
+            SetToolTipForTool(SnipTool.Step, "Step", "tool_step", "Stamp numbered steps (1, 2, 3)");
+            SetToolTipForTool(SnipTool.Highlight, "Highlight", "tool_highlight", "Highlight text (40%) or redact (100% + dark color)");
+            SetToolTipForTool(SnipTool.Text, "Text", "tool_text", "Click inside the image to add text (Enter to commit)");
 
             foreach (var kv in _sizeButtons)
             {
                 string desc = AppConfig.StrokeLabels.ContainsKey(kv.Key) ? AppConfig.StrokeLabels[kv.Key] : kv.Key;
-                BindHoverTip(kv.Value, "Size " + kv.Key + " — " + desc + ": Also updates the selected annotation.");
+                BindHoverTip(kv.Value, "Size " + kv.Key + " — " + desc);
             }
 
             _defaultStatusHint = "v" + AppConfig.Version;
@@ -733,11 +733,11 @@ namespace SnipDog
                     }
                 }
                 catch { }
-                _welcomeSub.Text = sizeTxt + ". One file. Launches in ~0.1s.\nNo 500 MB+ bloat, no installer, no account. Every snip auto-copies, ready to Ctrl+V anywhere.";
+                _welcomeSub.Text = sizeTxt + " single file. Local and offline.\nEvery snip copies straight to your clipboard.";
             }
             if (_welcomeFeatures != null)
             {
-                _welcomeFeatures.Text = "Scrolling capture  ·  Record & trim video  ·  Numbered steps  ·  Offline text copy  ·  Highlighter";
+                _welcomeFeatures.Text = "Region snip  ·  Scrolling capture  ·  Video clip  ·  Offline text copy  ·  Markup";
             }
             if (_wKeySnip != null) _wKeySnip.Text = string.IsNullOrEmpty(cap) ? "New Snip" : cap;
             if (_wKeyScroll != null) _wKeyScroll.Text = string.IsNullOrEmpty(scr) ? "Scroll" : scr;
@@ -809,7 +809,7 @@ namespace SnipDog
                 btn.Text,
                 btn.Font,
                 new Rectangle(0, 0, btn.Width, btn.Height),
-                _theme.IsDark ? ColorTranslator.FromHtml("#94A3B8") : ColorTranslator.FromHtml("#64748B"),
+                _theme.DisabledFg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 
@@ -849,7 +849,7 @@ namespace SnipDog
             _welcomePane.BackColor = _theme.CanvasBg;
             _welcomeTitle.ForeColor = _theme.TextPrimary;
             _welcomeSub.ForeColor = _theme.TextSecondary;
-            if (_welcomeFeatures != null) _welcomeFeatures.ForeColor = _theme.GroupTitleFg;
+            if (_welcomeFeatures != null) _welcomeFeatures.ForeColor = _theme.StatusFg;
             if (_welcomeBugLink != null)
             {
                 _welcomeBugLink.LinkColor = _theme.TextSecondary;
@@ -949,6 +949,14 @@ namespace SnipDog
             ApplyTheme(ThemeManager.Resolve(_settings.Theme));
         }
 
+        public void RefreshSystemTheme()
+        {
+            if (ThemeManager.NormalizeMode(_settings.Theme) == ThemeManager.ModeSystem)
+            {
+                ApplyTheme(ThemeManager.Resolve(ThemeManager.ModeSystem));
+            }
+        }
+
         public void ShowImage(Bitmap bmp, bool takeOwnership = true, string afterSnipAction = "open")
         {
             Canvas.LoadImage(bmp, takeOwnership);
@@ -959,6 +967,7 @@ namespace SnipDog
             string mode = (afterSnipAction ?? "open").Trim().ToLowerInvariant();
             if (mode == "tray")
             {
+                if (Visible) Hide();
                 return;
             }
             if (mode == "minimized")
@@ -990,7 +999,7 @@ namespace SnipDog
             Activate();
             RearmToolTips();
             Canvas.Focus();
-            ShowToast("Snipped & copied — ready to Ctrl+V anywhere!", 3000);
+            ShowToast("Copied to clipboard", 2400);
         }
 
         public void SetAvailableUpdate(UpdateInfo info)
@@ -1000,9 +1009,9 @@ namespace SnipDog
                 _pendingUpdate = info;
                 _updateBtn.Text = "Update " + info.TagName;
                 _updateBtn.Visible = true;
-                _updateBannerLabel.Text = "Update available: SnipDog " + info.TagName + " is ready to install!";
+                _updateBannerLabel.Text = "SnipDog " + info.TagName + " is ready to install";
                 _updateBanner.Visible = true;
-                ShowToast("SnipDog " + info.TagName + " available! Click 'Update Now' to install.", 4000);
+                ShowToast("SnipDog " + info.TagName + " is available", 4000);
             }
         }
 
@@ -1066,7 +1075,7 @@ namespace SnipDog
             {
                 Text = "SnipDog  v" + AppConfig.Version,
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 22f, FontStyle.Bold),
+                Font = new Font("Segoe UI Semibold", 20f),
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(0)
@@ -1078,7 +1087,7 @@ namespace SnipDog
             {
                 Text = "",
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 10.5f),
+                Font = new Font("Segoe UI", 10f),
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 8)
             };
@@ -1087,9 +1096,9 @@ namespace SnipDog
             {
                 Text = "",
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 9f),
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 18)
+                Margin = new Padding(0, 0, 0, 20)
             };
 
             tableOut = new TableLayoutPanel
@@ -1103,10 +1112,10 @@ namespace SnipDog
             };
             tableOut.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-            keySnip = AddWelcomeActionRow(tableOut, 0, "Alt+Shift+S", "Capture a region  (Enter for full screen)", () => { if (NewSnipRequested != null) NewSnipRequested(); });
-            keyScroll = AddWelcomeActionRow(tableOut, 1, "Alt+Shift+W", "Scrolling capture  (long pages & chats)", () => { if (ScrollSnipRequested != null) ScrollSnipRequested(); });
-            keyRecord = AddWelcomeActionRow(tableOut, 2, "Alt+Shift+R", "Record video  (no audio)", () => { if (RecordVideoRequested != null) RecordVideoRequested(); });
-            keyOpen = AddWelcomeActionRow(tableOut, 3, "Ctrl+O", "Open an image, or drag & drop one here", OpenImageDialog);
+            keySnip = AddWelcomeActionRow(tableOut, 0, "Alt+Shift+S", "Capture a region (Enter for full screen)", () => { if (NewSnipRequested != null) NewSnipRequested(); });
+            keyScroll = AddWelcomeActionRow(tableOut, 1, "Alt+Shift+W", "Scrolling capture for long pages", () => { if (ScrollSnipRequested != null) ScrollSnipRequested(); });
+            keyRecord = AddWelcomeActionRow(tableOut, 2, "Alt+Shift+R", "Record a silent video clip", () => { if (RecordVideoRequested != null) RecordVideoRequested(); });
+            keyOpen = AddWelcomeActionRow(tableOut, 3, "Ctrl+O", "Open an image, or drop one here", OpenImageDialog);
 
             bugLinkOut = new LinkLabel
             {
@@ -1130,7 +1139,7 @@ namespace SnipDog
                 }
                 catch { }
             };
-            BindHoverTip(bugLinkOut, "Open GitHub Issues to report a bug (pre-fills version info).");
+            BindHoverTip(bugLinkOut, "Open GitHub Issues to report a bug");
 
             card.Controls.Add(titleRow);
             card.Controls.Add(subOut);
@@ -1286,7 +1295,7 @@ namespace SnipDog
                 btn.Text,
                 btn.Font,
                 new Rectangle(0, 0, btn.Width, btn.Height),
-                _theme.IsDark ? ColorTranslator.FromHtml("#64748B") : ColorTranslator.FromHtml("#94A3B8"),
+                _theme.DisabledFg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 
@@ -1403,7 +1412,7 @@ namespace SnipDog
             {
                 bool active = has && kv.Key == Canvas.CurrentTool;
                 kv.Value.BackColor = active ? _theme.SelectedBg : _theme.TopBarBg;
-                kv.Value.ForeColor = active ? _theme.SelectedFg : (has ? _theme.ButtonFg : (_theme.IsDark ? ColorTranslator.FromHtml("#64748B") : ColorTranslator.FromHtml("#94A3B8")));
+                kv.Value.ForeColor = active ? _theme.SelectedFg : (has ? _theme.ButtonFg : _theme.DisabledFg);
                 kv.Value.FlatAppearance.BorderSize = active ? 2 : 0;
                 kv.Value.FlatAppearance.BorderColor = _theme.SelectedBorder;
                 kv.Value.FlatAppearance.MouseOverBackColor = active ? _theme.SelectedBg : (has ? _theme.ButtonHoverBg : _theme.TopBarBg);
@@ -1448,7 +1457,7 @@ namespace SnipDog
                 _customSwatchBtn.Tag = hex;
                 _customSwatchBtn.Enabled = true;
                 _customSwatchBtn.Cursor = Cursors.Hand;
-                BindHoverTip(_customSwatchBtn, "Custom color (" + hex + ") — applies to new or selected items.");
+                BindHoverTip(_customSwatchBtn, "Custom color (" + hex + ")");
             }
             // Apply BEFORE caller copies text so UndoStack.Changed's image auto-copy doesn't overwrite HEX/RGB
             Canvas.SetColor(hex);
@@ -1604,19 +1613,19 @@ namespace SnipDog
         private void CopyToClipboard()
         {
             if (!Canvas.HasImage) return;
-            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)."); return; }
+            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)"); return; }
             bool ok;
             using (var img = Canvas.ExportImage())
             {
                 ok = ClipboardHelper.CopyImage(img);
             }
-            ShowToast(ok ? "Copied to clipboard — ready to Ctrl+V anywhere!" : "Clipboard busy — please try again.");
+            ShowToast(ok ? "Copied to clipboard" : "Clipboard busy — try again");
         }
 
         private void CopyAndSave()
         {
             if (!Canvas.HasImage) return;
-            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)."); return; }
+            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)"); return; }
             try
             {
                 bool usedFallback;
@@ -1633,9 +1642,9 @@ namespace SnipDog
                 if (usedFallback)
                     msg = copyOk ? warning : (warning + " (clipboard busy)");
                 else if (copyOk)
-                    msg = "Copied + Saved: " + Path.GetFileName(file);
+                    msg = "Copied and saved " + Path.GetFileName(file);
                 else
-                    msg = "Saved " + Path.GetFileName(file) + " (clipboard busy — click Copy to retry)";
+                    msg = "Saved " + Path.GetFileName(file) + " (clipboard busy)";
                 ShowToast(msg, (usedFallback || !copyOk) ? 4500 : 2600);
             }
             catch (Exception ex)
@@ -1646,8 +1655,8 @@ namespace SnipDog
 
         private async Task GrabTextAsync()
         {
-            if (!Canvas.HasImage) { ShowToast("Capture or open an image first."); return; }
-            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)."); return; }
+            if (!Canvas.HasImage) { ShowToast("Capture or open an image first"); return; }
+            if (Canvas.HasCropSelection) { ShowToast("Apply or cancel crop first (Enter / Esc)"); return; }
             ShowToast("Scanning text offline…", 10000);
             Bitmap snapshot = Canvas.ExportImage();
             OcrResultData res;
@@ -1667,12 +1676,12 @@ namespace SnipDog
             }
             if (string.IsNullOrWhiteSpace(res.Text))
             {
-                ShowToast("No readable text found (" + res.ElapsedMs + " ms).");
+                ShowToast("No readable text found (" + res.ElapsedMs + " ms)");
                 return;
             }
 
             Clipboard.SetText(res.Text);
-            ShowToast(string.Format("Copied {0} line(s) via offline OCR ({1} ms)!", res.LineCount, res.ElapsedMs), 3500);
+            ShowToast(string.Format("Copied {0} line(s) ({1} ms)", res.LineCount, res.ElapsedMs), 3500);
         }
 
         private void OpenSettings()
@@ -1681,15 +1690,15 @@ namespace SnipDog
             {
                 dlg.CheckUpdatesRequested += async repo =>
                 {
-                    if (CheckUpdateRequested == null) return "Updater not wired.";
+                    if (CheckUpdateRequested == null) return "Updater not wired";
                     var info = await CheckUpdateRequested(repo);
                     if (!string.IsNullOrEmpty(info.ErrorMessage)) return info.ErrorMessage;
                     if (info.UpdateAvailable)
                     {
                         SetAvailableUpdate(info);
-                        return "Update available: " + info.TagName + " (click Update button in editor!)";
+                        return "Update available: " + info.TagName + " (click Update in the toolbar)";
                     }
-                    return "You are on the latest version (v" + AppConfig.Version + ").";
+                    return "You are on the latest version (v" + AppConfig.Version + ")";
                 };
 
                 if (dlg.ShowDialog(this) == DialogResult.OK)
@@ -1698,7 +1707,7 @@ namespace SnipDog
                     RefreshShortcutHints();
                     ApplyTheme(ThemeManager.Resolve(_settings.Theme));
                     if (SettingsChanged != null) SettingsChanged(_settings.Clone());
-                    ShowToast("Settings saved!");
+                    ShowToast("Settings saved");
                 }
             }
         }

@@ -8,6 +8,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace SnipDog
 {
@@ -125,6 +126,9 @@ namespace SnipDog
         private readonly ToolStripMenuItem _menuNewSnip;
         private readonly ToolStripMenuItem _menuScroll;
         private readonly ToolStripMenuItem _menuRecord;
+        private readonly ToolStripMenuItem _menuThemeSystem;
+        private readonly ToolStripMenuItem _menuThemeLight;
+        private readonly ToolStripMenuItem _menuThemeDark;
         private readonly Timer _periodicUpdateTimer;
         private readonly Timer _trayClickTimer;
         private UpdateInfo _availableUpdate;
@@ -223,13 +227,13 @@ namespace SnipDog
                 string formatName = copiedRgb ? "RGB" : "HEX";
                 string msg;
                 if (applied && copied)
-                    msg = "Applied " + formatName + " " + formatted + " and copied to clipboard!";
+                    msg = "Applied " + formatName + " " + formatted + " and copied";
                 else if (applied)
-                    msg = "Applied " + formatted + " (clipboard busy — not copied).";
+                    msg = "Applied " + formatted + " (clipboard busy)";
                 else if (copied)
                     msg = "Copied " + formatName + ": " + formatted;
                 else
-                    msg = "Picked " + formatted + " (clipboard busy — not copied).";
+                    msg = "Picked " + formatted + " (clipboard busy)";
 
                 if (_editor.Visible) _editor.ShowToast(msg, 3400);
                 else _tray.ShowBalloonTip(2200, "SnipDog Color Picker", msg, copied ? ToolTipIcon.None : ToolTipIcon.Warning);
@@ -250,16 +254,23 @@ namespace SnipDog
             _installUpdateMenuItem = new ToolStripMenuItem("Install Update", null, (s, e) =>
             {
                 if (_availableUpdate != null) OnApplyUpdate(_availableUpdate);
-            }) { Visible = false, Font = new Font("Segoe UI", 9f, FontStyle.Bold), ForeColor = ColorTranslator.FromHtml("#B45309") };
+            }) { Visible = false, Font = new Font("Segoe UI Semibold", 9f), ForeColor = ColorTranslator.FromHtml("#C93B32") };
             _menuNewSnip = new ToolStripMenuItem("", null, (s, e) => BeginRegionCapture(false));
             _menuScroll = new ToolStripMenuItem("", null, (s, e) => BeginScrollCapture(false));
             _menuRecord = new ToolStripMenuItem("", null, (s, e) => BeginVideoCapture(false));
+            var themeMenu = new ToolStripMenuItem("Appearance");
+            _menuThemeSystem = new ToolStripMenuItem("System", null, (s, e) => SetThemeFromTray(ThemeManager.ModeSystem));
+            _menuThemeLight = new ToolStripMenuItem("Light", null, (s, e) => SetThemeFromTray(ThemeManager.ModeLight));
+            _menuThemeDark = new ToolStripMenuItem("Dark", null, (s, e) => SetThemeFromTray(ThemeManager.ModeDark));
+            themeMenu.DropDownItems.AddRange(new ToolStripItem[] { _menuThemeSystem, _menuThemeLight, _menuThemeDark });
+
             menu.Items.Add(_installUpdateMenuItem);
             menu.Items.Add(_menuNewSnip);
             menu.Items.Add(_menuScroll);
             menu.Items.Add(_menuRecord);
             menu.Items.Add("Open Editor", null, (s, e) => ShowEditor());
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(themeMenu);
             if (!AppConfig.IsStoreBuild)
             {
                 menu.Items.Add("Check for Updates", null, async (s, e) => await ManualUpdateCheckAsync());
@@ -294,12 +305,14 @@ namespace SnipDog
             };
 
             RefreshTrayMenuLabels();
+            RefreshTrayThemeChecks();
             RegisterHotkeys(true);
+            SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
 
             if (showUpdatedToast)
             {
                 ShowEditor();
-                _editor.ShowToast("Updated to SnipDog v" + AppConfig.Version + "!", 4000);
+                _editor.ShowToast("Updated to SnipDog v" + AppConfig.Version, 4000);
             }
 
             _periodicUpdateTimer = new Timer { Interval = 24 * 60 * 60 * 1000 }; // 1 day
@@ -355,6 +368,7 @@ namespace SnipDog
             _settings = _store.Save(updated);
             _editor.UpdateSettings(_settings);
             RefreshTrayMenuLabels();
+            RefreshTrayThemeChecks();
             RegisterHotkeys(true);
             if (!AppConfig.IsStoreBuild)
             {
@@ -369,11 +383,49 @@ namespace SnipDog
             }
         }
 
+        private void SetThemeFromTray(string mode)
+        {
+            var next = _settings.Clone();
+            next.Theme = ThemeManager.NormalizeMode(mode);
+            OnSettingsChanged(next);
+        }
+
+        private void RefreshTrayThemeChecks()
+        {
+            string mode = ThemeManager.NormalizeMode(_settings.Theme);
+            if (_menuThemeSystem != null) _menuThemeSystem.Checked = mode == ThemeManager.ModeSystem;
+            if (_menuThemeLight != null) _menuThemeLight.Checked = mode == ThemeManager.ModeLight;
+            if (_menuThemeDark != null) _menuThemeDark.Checked = mode == ThemeManager.ModeDark;
+        }
+
+        private void OnSystemUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (e.Category != UserPreferenceCategory.General && e.Category != UserPreferenceCategory.Color)
+                return;
+            if (ThemeManager.NormalizeMode(_settings.Theme) != ThemeManager.ModeSystem)
+                return;
+            try
+            {
+                if (_editor.IsHandleCreated && _editor.InvokeRequired)
+                    _editor.BeginInvoke((Action)(() => _editor.RefreshSystemTheme()));
+                else
+                    _editor.RefreshSystemTheme();
+            }
+            catch { }
+        }
+
         private void CaptureEditorVisibility(bool fromEditor)
         {
-            _editorWasVisible = fromEditor || (_editor.Visible && _editor.WindowState != FormWindowState.Minimized);
-            _editorPrevState = _editor.WindowState == FormWindowState.Minimized ? FormWindowState.Normal : _editor.WindowState;
-            if (_editor.Visible) _editor.Hide();
+            if (fromEditor)
+            {
+                _editorWasVisible = _editor.Visible && _editor.WindowState != FormWindowState.Minimized;
+                _editorPrevState = _editor.WindowState == FormWindowState.Minimized ? FormWindowState.Normal : _editor.WindowState;
+                if (_editor.Visible) _editor.Hide();
+            }
+            else
+            {
+                _editorWasVisible = false;
+            }
         }
 
         private void RestoreEditorIfNeeded(bool forceShow = false)
@@ -402,8 +454,8 @@ namespace SnipDog
             _videoPreview.Activate();
 
             string fileName = Path.GetFileName(path);
-            _tray.ShowBalloonTip(2600, "SnipDog Video Ready",
-                clipboardOk ? (fileName + " copied — preview opened.") : (fileName + " saved — preview opened."),
+            _tray.ShowBalloonTip(2600, "SnipDog",
+                clipboardOk ? (fileName + " copied — preview opened") : (fileName + " saved — preview opened"),
                 ToolTipIcon.Info);
         }
 
@@ -421,11 +473,11 @@ namespace SnipDog
             _editor.ShowImage(bmp, true, mode);
             if (mode == "minimized")
             {
-                _tray.ShowBalloonTip(1800, "SnipDog", "Copied to clipboard — press Ctrl+V to paste. Click SnipDog in taskbar to edit.", ToolTipIcon.None);
+                _tray.ShowBalloonTip(1800, "SnipDog", "Copied to clipboard. Click SnipDog in the taskbar to edit.", ToolTipIcon.None);
             }
             else if (mode == "tray")
             {
-                _tray.ShowBalloonTip(1800, "SnipDog", "Copied to clipboard — press Ctrl+V to paste. Double-click tray icon to edit.", ToolTipIcon.None);
+                _tray.ShowBalloonTip(1800, "SnipDog", "Copied to clipboard. Double-click the tray icon to edit.", ToolTipIcon.None);
             }
         }
 
@@ -467,7 +519,7 @@ namespace SnipDog
             _availableUpdate = info;
             if (_trayBadgeIcon == null) _trayBadgeIcon = IconFactory.BuildTrayIcon(32, true);
             _tray.Icon = _trayBadgeIcon;
-            _tray.Text = "SnipDog v" + AppConfig.Version + " — Update " + info.TagName + " available!";
+            _tray.Text = "SnipDog v" + AppConfig.Version + " — Update " + info.TagName + " available";
             _installUpdateMenuItem.Text = "Install Update " + info.TagName;
             _installUpdateMenuItem.Visible = true;
             _editor.SetAvailableUpdate(info);
@@ -523,7 +575,7 @@ namespace SnipDog
             }
             else
             {
-                _editor.ShowToast("SnipDog v" + AppConfig.Version + " is up to date!");
+                _editor.ShowToast("SnipDog v" + AppConfig.Version + " is up to date");
             }
         }
 
@@ -546,6 +598,7 @@ namespace SnipDog
 
         private void ExitApp()
         {
+            SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
             _tray.Visible = false;
             _trayClickTimer.Stop();
             _trayClickTimer.Dispose();

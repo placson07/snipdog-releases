@@ -11,7 +11,8 @@ namespace SnipDog
         private readonly AppSettings _working;
         private ThemePalette _theme;
 
-        private readonly ComboBox _themeCombo;
+        private string _selectedThemeMode;
+        private readonly Dictionary<string, Button> _themeModeBtns = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase);
         private readonly ComboBox _afterSnipCombo;
         private readonly TextBox _saveFolderBox;
         private readonly TextBox _filenameFormatBox;
@@ -40,7 +41,7 @@ namespace SnipDog
             _theme = ThemeManager.Resolve(_working.Theme);
 
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "SnipDog — Settings & Shortcuts";
+            Text = "SnipDog Settings";
             Size = new Size(710, 780);
             MinimumSize = new Size(610, 560);
             StartPosition = FormStartPosition.CenterParent;
@@ -68,8 +69,8 @@ namespace SnipDog
             {
                 Dock = DockStyle.Fill,
                 AutoSize = true,
-                Text = "Customize your theme, post-snip behavior, and shortcuts. Click any shortcut box and press a key combo (including Alt+Shift+...).",
-                Margin = new Padding(0, 0, 0, 10)
+                Text = "Click any shortcut field and press a key combination to change it.",
+                Margin = new Padding(0, 0, 0, 12)
             };
             root.Controls.Add(_hintLabel, 0, 0);
 
@@ -115,26 +116,33 @@ namespace SnipDog
             genGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             genGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            var themeLbl = CreateFieldLabel("Theme:");
-            _themeCombo = new ComboBox
+            var themeLbl = CreateFieldLabel("Appearance:");
+            _selectedThemeMode = ThemeManager.NormalizeMode(_working.Theme);
+            var themeFlow = new FlowLayoutPanel
             {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                FlatStyle = FlatStyle.Flat,
                 Dock = DockStyle.Fill,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right,
-                Margin = new Padding(0, 4, 0, 4)
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Margin = new Padding(0, 4, 0, 4),
+                Padding = new Padding(0)
             };
-            _themeCombo.Items.AddRange(new object[]
+            foreach (var item in new[]
             {
-                "System (default)",
-                "Light",
-                "Dark"
-            });
-            _themeCombo.SelectedIndex = ThemeToIndex(_working.Theme);
-            _themeCombo.SelectedIndexChanged += (s, e) =>
+                new KeyValuePair<string, string>(ThemeManager.ModeSystem, "System"),
+                new KeyValuePair<string, string>(ThemeManager.ModeLight, "Light"),
+                new KeyValuePair<string, string>(ThemeManager.ModeDark, "Dark")
+            })
             {
-                ApplyTheme(ThemeManager.Resolve(IndexToTheme(_themeCombo.SelectedIndex)));
-            };
+                string modeKey = item.Key;
+                var btn = MakeCompactButton(item.Value);
+                btn.MinimumSize = new Size(80, 28);
+                btn.Margin = new Padding(0, 0, 8, 0);
+                btn.Click += (s, e) => SelectThemeMode(modeKey);
+                _themeModeBtns[modeKey] = btn;
+                themeFlow.Controls.Add(btn);
+            }
 
             var afterLbl = CreateFieldLabel("After taking a snip:");
             _afterSnipCombo = new ComboBox
@@ -147,9 +155,9 @@ namespace SnipDog
             };
             _afterSnipCombo.Items.AddRange(new object[]
             {
-                "Minimize to taskbar (default)",
-                "Open editor window",
-                "Stay hidden in tray"
+                "Minimize to taskbar",
+                "Pop up in front",
+                "Do not display (stay in tray)"
             });
             _afterSnipCombo.SelectedIndex = ActionToIndex(_working.AfterSnipAction);
 
@@ -270,7 +278,7 @@ namespace SnipDog
             fmtWrap.SetColumnSpan(_filenamePreviewLbl, 2);
 
             genGrid.Controls.Add(themeLbl, 0, 0);
-            genGrid.Controls.Add(_themeCombo, 1, 0);
+            genGrid.Controls.Add(themeFlow, 1, 0);
             genGrid.Controls.Add(afterLbl, 0, 1);
             genGrid.Controls.Add(_afterSnipCombo, 1, 1);
             genGrid.Controls.Add(folderLbl, 0, 2);
@@ -281,28 +289,28 @@ namespace SnipDog
             _bodyPanel.Controls.Add(generalGroup, 0, 0);
 
             // 2. Global hotkeys
-            _bodyPanel.Controls.Add(BuildShortcutGroup("Global Hotkeys (Work Anywhere)", AppConfig.GlobalShortcutKeys), 0, 1);
+            _bodyPanel.Controls.Add(BuildShortcutGroup("Global hotkeys", AppConfig.GlobalShortcutKeys), 0, 1);
 
             // 3. Editor shortcuts
-            _bodyPanel.Controls.Add(BuildShortcutGroup("Editor Shortcuts", AppConfig.EditorShortcutKeys), 0, 2);
+            _bodyPanel.Controls.Add(BuildShortcutGroup("Editor shortcuts", AppConfig.EditorShortcutKeys), 0, 2);
 
             // 4. Updates
             GroupBox updateGroup;
             if (AppConfig.IsStoreBuild)
             {
-                updateGroup = CreateGroup("Updates (Microsoft Store)");
+                updateGroup = CreateGroup("Updates");
                 _updateStatusLabel = new Label
                 {
-                    Text = "Updates are managed automatically by Microsoft Store.\nCurrent version: v" + AppConfig.Version,
+                    Text = "Updates are managed by Microsoft Store.\nCurrent version: v" + AppConfig.Version,
                     AutoSize = true,
                     Dock = DockStyle.Top,
-                    Margin = new Padding(0, 4, 0, 2)
+                    Margin = new Padding(0, 4, 0, 4)
                 };
                 updateGroup.Controls.Add(_updateStatusLabel);
             }
             else
             {
-                updateGroup = CreateGroup("Updates (GitHub Releases)");
+                updateGroup = CreateGroup("Updates");
                 var updGrid = new TableLayoutPanel
                 {
                     Dock = DockStyle.Top,
@@ -319,7 +327,7 @@ namespace SnipDog
                 updGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 updGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-                var repoLbl = CreateFieldLabel("GitHub repo (owner/repo):");
+                var repoLbl = CreateFieldLabel("GitHub repository:");
                 _repoBox = new TextBox
                 {
                     Text = _working.UpdateRepo,
@@ -332,7 +340,7 @@ namespace SnipDog
                 _secondaryBtns.Add(checkNowBtn);
                 checkNowBtn.Click += async (s, e) =>
                 {
-                    _updateStatusLabel.Text = "Checking GitHub...";
+                    _updateStatusLabel.Text = "Checking GitHub…";
                     if (CheckUpdatesRequested != null)
                     {
                         string msg = await CheckUpdatesRequested(_repoBox.Text.Trim());
@@ -344,14 +352,14 @@ namespace SnipDog
                     Text = "Check for updates automatically (startup + daily)",
                     Checked = _working.AutoCheckUpdates,
                     AutoSize = true,
-                    Margin = new Padding(0, 8, 0, 2)
+                    Margin = new Padding(0, 8, 0, 4)
                 };
                 _updateStatusLabel = new Label
                 {
-                    Text = "Current version: v" + AppConfig.Version + " (public releases need no sign-in)",
+                    Text = "Current version: v" + AppConfig.Version,
                     AutoSize = true,
                     Dock = DockStyle.Fill,
-                    Margin = new Padding(0, 6, 0, 0)
+                    Margin = new Padding(0, 4, 0, 0)
                 };
 
                 updGrid.Controls.Add(repoLbl, 0, 0);
@@ -390,7 +398,7 @@ namespace SnipDog
 
             _supportLink = new LinkLabel
             {
-                Text = "Support SnipDog ♥",
+                Text = "Support SnipDog",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 LinkBehavior = LinkBehavior.HoverUnderline,
@@ -428,10 +436,10 @@ namespace SnipDog
             _shareLink.LinkClicked += (s, e) =>
             {
                 bool ok = ColorPickerHelper.CopyText(AppConfig.ShareUrl);
-                _errorLabel.ForeColor = ok ? _theme.GroupTitleFg : _theme.ErrorFg;
+                _errorLabel.ForeColor = ok ? _theme.TextSecondary : _theme.ErrorFg;
                 _errorLabel.Text = ok
-                    ? "Copied direct download link — paste anywhere to share SnipDog!"
-                    : "Clipboard busy — please try again.";
+                    ? (AppConfig.IsStoreBuild ? "Store link copied" : "Download link copied")
+                    : "Clipboard busy — try again";
             };
             footerLinks.Controls.Add(_shareLink);
             footerLinks.Controls.Add(_supportLink);
@@ -513,8 +521,7 @@ namespace SnipDog
                 _repoBox.BackColor = _theme.InputBg;
                 _repoBox.ForeColor = _theme.InputFg;
             }
-            _themeCombo.BackColor = _theme.InputBg;
-            _themeCombo.ForeColor = _theme.InputFg;
+            RefreshThemeModeButtons();
             _afterSnipCombo.BackColor = _theme.InputBg;
             _afterSnipCombo.ForeColor = _theme.InputFg;
 
@@ -698,7 +705,7 @@ namespace SnipDog
             if (_autoUpdateCheck != null) _autoUpdateCheck.Checked = true;
             if (_saveFolderBox != null) _saveFolderBox.Text = AppConfig.GetSaveDir();
             if (_filenameFormatBox != null) _filenameFormatBox.Text = AppConfig.DefaultFilenameFormat;
-            _themeCombo.SelectedIndex = 0;
+            SelectThemeMode(ThemeManager.ModeSystem);
             _afterSnipCombo.SelectedIndex = 0;
             _errorLabel.Text = "";
         }
@@ -754,7 +761,7 @@ namespace SnipDog
             {
                 UpdateRepo = (_repoBox != null && !string.IsNullOrWhiteSpace(_repoBox.Text)) ? _repoBox.Text.Trim() : (_repoBox != null ? AppConfig.DefaultUpdateRepo : _working.UpdateRepo),
                 AutoCheckUpdates = _autoUpdateCheck != null ? _autoUpdateCheck.Checked : _working.AutoCheckUpdates,
-                Theme = IndexToTheme(_themeCombo.SelectedIndex),
+                Theme = _selectedThemeMode,
                 AfterSnipAction = IndexToAction(_afterSnipCombo.SelectedIndex),
                 SaveFolder = saveFolderToStore,
                 FilenameFormat = fmtToStore,
@@ -774,22 +781,27 @@ namespace SnipDog
         {
             if (_filenamePreviewLbl == null || _filenameFormatBox == null) return;
             string stem = AppConfig.FormatFilenameStem(_filenameFormatBox.Text);
-            _filenamePreviewLbl.Text = "Preview: " + stem + ".png  ·  Tokens: {date} {time} {yyyy} {MM} {dd} {HH} {mm} {ss}";
+            _filenamePreviewLbl.Text = "Preview: " + stem + ".png";
         }
 
-        private static int ThemeToIndex(string mode)
+        private void SelectThemeMode(string mode)
         {
-            string m = ThemeManager.NormalizeMode(mode);
-            if (m == ThemeManager.ModeLight) return 1;
-            if (m == ThemeManager.ModeDark) return 2;
-            return 0;
+            _selectedThemeMode = ThemeManager.NormalizeMode(mode);
+            ApplyTheme(ThemeManager.Resolve(_selectedThemeMode));
         }
 
-        private static string IndexToTheme(int idx)
+        private void RefreshThemeModeButtons()
         {
-            if (idx == 1) return ThemeManager.ModeLight;
-            if (idx == 2) return ThemeManager.ModeDark;
-            return ThemeManager.ModeSystem;
+            foreach (var kv in _themeModeBtns)
+            {
+                bool active = string.Equals(kv.Key, _selectedThemeMode, StringComparison.OrdinalIgnoreCase);
+                kv.Value.BackColor = active ? _theme.SelectedBg : _theme.ButtonBg;
+                kv.Value.ForeColor = active ? _theme.SelectedFg : _theme.ButtonFg;
+                kv.Value.FlatAppearance.BorderSize = active ? 2 : 1;
+                kv.Value.FlatAppearance.BorderColor = active ? _theme.SelectedBorder : _theme.ButtonBorder;
+                kv.Value.FlatAppearance.MouseOverBackColor = active ? _theme.SelectedBg : _theme.ButtonHoverBg;
+                kv.Value.FlatAppearance.MouseDownBackColor = _theme.ButtonDownBg;
+            }
         }
 
         private static int ActionToIndex(string action)
