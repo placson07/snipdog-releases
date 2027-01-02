@@ -90,6 +90,7 @@ namespace SnipDog
         private readonly ToolStripStatusLabel _lblMsg;
         private readonly Label _toastLabel;
         private readonly Timer _toastTimer;
+        private string _toastActionPath;
         private readonly ToolTip _toolTip;
         private readonly Dictionary<Control, string> _hoverTips = new Dictionary<Control, string>();
         private readonly HashSet<Control> _hoverWired = new HashSet<Control>();
@@ -555,7 +556,41 @@ namespace SnipDog
                 Visible = false
             };
             _toastTimer = new Timer { Interval = 2600 };
-            _toastTimer.Tick += (s, e) => { _toastTimer.Stop(); _toastLabel.Visible = false; };
+            _toastTimer.Tick += (s, e) => { _toastTimer.Stop(); _toastActionPath = null; _toastLabel.Cursor = Cursors.Default; _toastLabel.Visible = false; };
+            _toastLabel.Click += (s, e) =>
+            {
+                string target = _toastActionPath;
+                if (string.IsNullOrEmpty(target)) return;
+                _toastTimer.Stop();
+                _toastActionPath = null;
+                _toastLabel.Cursor = Cursors.Default;
+                _toastLabel.Visible = false;
+                try
+                {
+                    if (File.Exists(target))
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = "explorer.exe",
+                            Arguments = "/select,\"" + target + "\"",
+                            UseShellExecute = true
+                        });
+                    }
+                    else
+                    {
+                        string folder = Path.GetDirectoryName(target);
+                        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                            {
+                                FileName = folder,
+                                UseShellExecute = true
+                            });
+                        }
+                    }
+                }
+                catch { }
+            };
 
             Controls.Add(_toastLabel);
             Controls.Add(Canvas);
@@ -1028,9 +1063,11 @@ namespace SnipDog
             }
         }
 
-        public void ShowToast(string message, int durationMs = 2600)
+        public void ShowToast(string message, int durationMs = 2600, string actionPath = null)
         {
             if (string.IsNullOrEmpty(message)) return;
+            _toastActionPath = actionPath;
+            _toastLabel.Cursor = string.IsNullOrEmpty(actionPath) ? Cursors.Default : Cursors.Hand;
             _toastLabel.Text = message;
             _toastLabel.Location = new Point(
                 Math.Max(12, (ClientSize.Width - _toastLabel.PreferredWidth) / 2),
@@ -1656,12 +1693,12 @@ namespace SnipDog
                 UpdateWindowTitle(Path.GetFileName(file));
                 string msg;
                 if (usedFallback)
-                    msg = copyOk ? warning : (warning + " (clipboard busy)");
+                    msg = (copyOk ? warning : (warning + " (clipboard busy)")) + "  ·  Click to open folder";
                 else if (copyOk)
-                    msg = "Copied and saved " + Path.GetFileName(file);
+                    msg = "Copied & saved  ·  " + file + "  (click to open)";
                 else
-                    msg = "Saved " + Path.GetFileName(file) + " (clipboard busy)";
-                ShowToast(msg, (usedFallback || !copyOk) ? 4500 : 2600);
+                    msg = "Saved (clipboard busy)  ·  " + file + "  (click to open)";
+                ShowToast(msg, 5000, file);
             }
             catch (Exception ex)
             {
