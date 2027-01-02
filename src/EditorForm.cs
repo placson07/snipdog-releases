@@ -733,7 +733,7 @@ namespace SnipDog
                     }
                 }
                 catch { }
-                _welcomeSub.Text = sizeTxt + " single file. Local and offline.\nEvery snip copies straight to your clipboard.";
+                _welcomeSub.Text = sizeTxt + " — smaller than a single screenshot. No install, 100% local.";
             }
             if (_welcomeFeatures != null)
             {
